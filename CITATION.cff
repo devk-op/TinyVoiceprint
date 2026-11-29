@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "TinyVoiceprint"
+abstract: "Real-time text-independent speaker verification with on-device enrollment on an STM32F407 (Cortex-M4): firmware, bit-exact int8 kernels, training and evaluation tools."
+type: software
+authors:
+  - family-names: Putta
+    given-names: Kranthikumar
+    affiliation: Independent Researcher
+    orcid: "https://orcid.org/0009-0006-2824-9539"
+repository-code: "https://github.com/devk-op/TinyVoiceprint"
+url: "https://devk-op.github.io/tinyvoiceprint.html"
+license: Apache-2.0
+keywords:
+  - speaker verification
+  - TinyML
+  - microcontrollers
+  - quantization
+  - Cortex-M4
+preferred-citation:
+  type: article
+  title: "TinyVoiceprint: Real-Time Text-Independent Speaker Verification with On-Device Enrollment on a Cortex-M4"
+  authors:
+    - family-names: Putta
+      given-names: Kranthikumar
+      orcid: "https://orcid.org/0009-0006-2824-9539"
+  year: 2026
+  status: preprint
+  url: "https://devk-op.github.io/tinyvoiceprint.html"
