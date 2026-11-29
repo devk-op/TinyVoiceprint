@@ -17,6 +17,10 @@ Re-running skips clips already recorded, so it can be stopped and resumed.
 Usage:
   uv run tools/host/vox_replay.py --test     # 3 clips, prints levels
   uv run tools/host/vox_replay.py            # the full subset
+  uv run tools/host/vox_replay.py --out recordings/vox_replay_phone --beep
+      # a second session for a reference recorder (e.g. a phone next to the board):
+      # a 1 kHz beep first, and schedule.json with each clip's start relative to it,
+      # so tools/host/phone_split.py can cut the reference recording into clips.
 """
 
 import argparse
@@ -110,9 +114,12 @@ def main() -> int:
     parser.add_argument("--test", action="store_true", help="Record 3 clips into a scratch folder and print levels")
     parser.add_argument("--input", default="device_ml")
     parser.add_argument("--output", default="Mac mini Speakers")
+    parser.add_argument("--out", type=pathlib.Path, help="Output folder (default recordings/vox_replay)")
+    parser.add_argument("--beep", action="store_true", help="Start with a beep and log each clip's start time")
     args = parser.parse_args()
 
-    out_dir = _OUT / "_test" if args.test else _OUT
+    base = args.out if args.out else _OUT
+    out_dir = base / "_test" if args.test else base
     out_dir.mkdir(parents=True, exist_ok=True)
     clips = pick_clips(args.per_speaker, args.seed)
     if args.test:
@@ -129,12 +136,22 @@ def main() -> int:
     output = find_device(args.output, "output")
     recorder = Recorder(find_device(args.input, "input"))
     log = []
+    schedule = []
     with recorder.stream:
         time.sleep(1.0)  # Let the board's stream settle.
+        if args.beep:
+            t = np.arange(int(0.5 * _RATE)) / _RATE
+            beep = (0.5 * np.sin(2 * np.pi * 1000 * t)).astype(np.float32)
+            t_beep = time.monotonic()
+            sd.play(beep, _RATE, device=output, blocking=True)
+            time.sleep(2.0)
         for i, clip in enumerate(todo):
             original, rate = sf.read(str(_VOX / clip), dtype="float32")
             assert rate == _RATE
             start = recorder.count
+            if args.beep:
+                schedule.append({"clip": clip, "start_s": time.monotonic() - t_beep})
+                (out_dir / "schedule.json").write_text(json.dumps(schedule, indent=0))
             sd.play(original, _RATE, device=output, blocking=True)
             time.sleep(_GAP_SECONDS)
             recorded = recorder.take(start, recorder.count)

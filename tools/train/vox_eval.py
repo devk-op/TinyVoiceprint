@@ -127,11 +127,11 @@ def teacher_prints(teacher, audio: list[np.ndarray], seconds: float | None) -> n
     return out
 
 
-def replay_trials() -> tuple[np.ndarray, list[str], list[str], np.ndarray, np.ndarray]:
+def replay_trials(replay_dir: pathlib.Path = _REPLAY) -> tuple[np.ndarray, list[str], list[str], np.ndarray, np.ndarray]:
     """All pairs of the replayed clips: (same, clips, replayed paths, a, b)."""
-    names = sorted(p.name for p in _REPLAY.glob("id*.wav"))
+    names = sorted(p.name for p in replay_dir.glob("id*.wav"))
     if not names:
-        raise SystemExit(f"error: no replayed clips under {_REPLAY}; run tools/host/vox_replay.py")
+        raise SystemExit(f"error: no replayed clips under {replay_dir}; run tools/host/vox_replay.py")
     # id10270_OhfKF8FSq3Y_00003.wav -> id10270/OhfKF8FSq3Y/00003.wav (video ids may contain "_").
     clips = []
     for n in names:
@@ -140,7 +140,7 @@ def replay_trials() -> tuple[np.ndarray, list[str], list[str], np.ndarray, np.nd
         clips.append(f"{speaker}/{video}/{clip}")
     a, b = np.triu_indices(len(clips), k=1)
     speakers = np.array([c.split("/")[0] for c in clips])
-    return speakers[a] == speakers[b], clips, [str(_REPLAY / n) for n in names], a, b
+    return speakers[a] == speakers[b], clips, [str(replay_dir / n) for n in names], a, b
 
 
 def report(label: str, prints: np.ndarray, a: np.ndarray, b: np.ndarray, same: np.ndarray,
@@ -156,6 +156,9 @@ def main() -> int:
     parser.add_argument("--teacher", action="store_true", help="Also score the teacher (ECAPA-TDNN)")
     parser.add_argument("--seconds", type=float, nargs="*", default=[1.5, 2.3, 4.7], help="Also score on only the first N seconds")
     parser.add_argument("--replay", action="store_true", help="Score the clips replayed through the board instead")
+    parser.add_argument("--replay-dir", type=pathlib.Path, default=_REPLAY,
+                        help="Folder of replayed clips (e.g. a second session, or a reference microphone)")
+    parser.add_argument("--tag", default="board", help="Name for the saved voiceprints of --replay-dir's clips")
     args = parser.parse_args()
     if args.replay:
         return main_replay(args)
@@ -188,7 +191,7 @@ def main() -> int:
 
 
 def main_replay(args) -> int:
-    same, clips, paths, a, b = replay_trials()
+    same, clips, paths, a, b = replay_trials(args.replay_dir)
     original = load_audio(clips)
     replayed = load_audio(clips, paths)
     print(f"VoxCeleb1 replayed through the board: {len(clips)} clips, {len({c.split('/')[0] for c in clips})} "
@@ -198,7 +201,7 @@ def main_replay(args) -> int:
         print(f"\n{label}")
         clean, board = embed(original), embed(replayed)
         save_prints(label.split()[0], "replay_original", clean)
-        save_prints(label.split()[0], "replay_board", board)
+        save_prints(label.split()[0], f"replay_{args.tag}", board)
         report("original files", clean, a, b, same)
         report("one original, one through board", clean, a, b, same, board)
         report("both through board", board, a, b, same)
