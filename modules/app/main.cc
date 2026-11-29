@@ -30,6 +30,7 @@
 #include <new>
 
 #include "FreeRTOS.h"
+#include "modules/bench/cmsis_bench.h"
 #include "modules/features/log_mel.h"
 #include "modules/features/log_mel_selftest.h"
 #include "modules/mic/mp45dt02.h"
@@ -76,7 +77,7 @@ DeviceMlPerf device_ml_perf = {};
 // Live voice-match state. `command` and `threshold` may be written from the
 // host over SWD (tools/host/read_perf.py --enroll / --clear / --threshold).
 struct DeviceMlVoice {
-  uint32_t command;  // 1: start enrollment, 2: clear it, 3: chip check.
+  uint32_t command;  // 1: enroll, 2: clear, 3: chip check, 4: kernel benchmark.
   float threshold;  // Match threshold on the score.
   uint32_t result;  // Latest VoiceMatch::Result.
   float score;  // Latest smoothed score against the enrolled voice.
@@ -118,6 +119,20 @@ struct DeviceMlCheck {
   float embedding[device_ml::voiceprint::Voiceprint::kEmbeddingDim];
 };
 volatile DeviceMlCheck device_ml_check = {};
+
+// Kernel benchmark (tools/host/cmsis_bench.py): command 4 times Arm CMSIS-NN's
+// int8 kernels on the network's layer shapes and weights, then our own
+// convolutions, back to back under the same load.
+struct DeviceMlBench {
+  uint32_t done;
+  uint32_t cmsis_depthwise_cycles;
+  uint32_t cmsis_pointwise_cycles;
+  uint32_t cmsis_add_cycles;
+  int32_t cmsis_status;
+  uint32_t ours_convolution_cycles;
+  uint32_t cmsis_pointwise_ram_cycles;
+};
+volatile DeviceMlBench device_ml_bench = {};
 }
 
 namespace {
@@ -323,6 +338,18 @@ void MatchTask(void*) {
         voice_match.StartEnrollment();
       } else if (command == 3) {
         RunChipCheck();
+      } else if (command == 4) {
+        const device_ml::bench::CmsisBenchResult r =
+            device_ml::bench::RunCmsisBench(&Cycles);
+        const uint32_t start = Cycles();
+        voice_match.voiceprint().RunConvolutions();
+        device_ml_bench.ours_convolution_cycles = Cycles() - start;
+        device_ml_bench.cmsis_depthwise_cycles = r.depthwise_cycles;
+        device_ml_bench.cmsis_pointwise_cycles = r.pointwise_cycles;
+        device_ml_bench.cmsis_add_cycles = r.add_cycles;
+        device_ml_bench.cmsis_status = r.status;
+        device_ml_bench.cmsis_pointwise_ram_cycles = r.pointwise_ram_cycles;
+        device_ml_bench.done = device_ml_bench.done + 1;
       } else if (command == 2) {
         voice_match.ClearEnrollment();
         device_ml_voice.stored = Store().Clear() ? 3 : 4;

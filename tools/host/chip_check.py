@@ -177,6 +177,8 @@ def main() -> int:
     conv = sum(r["conv"] for r in rows)
     print(f"\n{n} windows: int8 input identical {inp}/{n}, convolution output identical {conv}/{n}, "
           f"frames correct {sum(r['frames_ok'] for r in rows)}/{n}")
+    print(f"identical input but different convolution output: {sum(r['input'] and not r['conv'] for r in rows)}; "
+          f"different input but identical convolution output: {sum(not r['input'] and r['conv'] for r in rows)}")
     print(f"voiceprint max |chip - reference| {max(r['max_diff'] for r in rows):.2e}, "
           f"min cosine {min(r['cos'] for r in rows):.8f}, time {np.mean([r['ms'] for r in rows]):.1f} ms per window")
     bad = [r for r in rows if not r["input"]]

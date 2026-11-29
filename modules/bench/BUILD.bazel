@@ -1,0 +1,15 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+# Kernel benchmark against Arm CMSIS-NN (tools/host/cmsis_bench.py).
+cc_library(
+    name = "cmsis_bench",
+    srcs = ["cmsis_bench.cc"],
+    hdrs = ["cmsis_bench.h"],
+    target_compatible_with = ["@platforms//os:none"],
+    deps = [
+        "//modules/voiceprint",
+        "@cmsis_nn",
+    ],
+)

@@ -58,6 +58,16 @@ http_archive(
     urls = ["https://github.com/STMicroelectronics/cmsis-core/archive/refs/tags/v5.4.0_cm4.tar.gz"],
 )
 
+# Arm CMSIS-NN, only for the kernel benchmark in modules/bench (the network
+# itself uses its own bit-exact kernels in modules/voiceprint).
+http_archive(
+    name = "cmsis_nn",
+    build_file = "//third_party/cmsis_nn:cmsis_nn.BUILD.bazel",
+    sha256 = "e6963ee017e12b091bb3896b44e4866140d83d78c11cf7af7f469ddb551a4746",
+    strip_prefix = "CMSIS-NN-8.0.0",
+    urls = ["https://github.com/ARM-software/CMSIS-NN/archive/refs/tags/v8.0.0.tar.gz"],
+)
+
 # TinyUSB, for presenting the board to the host as a USB Audio Class 2
 # microphone. Pigweed ships the BUILD file but doesn't pin a release for
 # Bazel; 0.20.0 contains every source that BUILD file lists.

@@ -8,6 +8,7 @@ pw_cc_binary(
     name = "app",
     srcs = ["main.cc"],
     deps = [
+        "//modules/bench:cmsis_bench",
         "//modules/features:log_mel",
         "//modules/features:log_mel_selftest",
         "//modules/mic:mp45dt02",
